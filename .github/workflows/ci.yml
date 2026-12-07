@@ -46,18 +46,31 @@ jobs:
         run: docker build -t stats-ml-api .
 
       - name: Run Docker container
-        run: |
-          docker run -d -p 8000:8000 --name api stats-ml-api
-          sleep 8
+        run: docker run -d -p 8000:8000 --name api stats-ml-api
 
-      - name: Test health endpoint
-        run: curl http://localhost:8000/health
-
-      - name: Test predict endpoint
+      - name: Wait for the API to be ready
         run: |
-          curl -X POST http://localhost:8000/predict \
-          -H "Content-Type: application/json" \
-          -d '{}'
+          for i in $(seq 1 30); do
+            curl -sf http://localhost:8000/health && exit 0
+            sleep 2
+          done
+          docker logs api
+          exit 1
+
+      - name: Set up Python
+        uses: actions/setup-python@v5
+        with:
+          python-version: "3.11"
+
+      - name: Test health and predict endpoints
+        run: |
+          python -m pip install pytest requests
+          pytest -q tests/docker_test.py
+
+      - name: Show container logs on failure
+        if: failure()
+        run: docker logs api
 
       - name: Stop container
-        run: docker stop api.
+        if: always()
+        run: docker stop api
