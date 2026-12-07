@@ -5,3 +5,9 @@ venv311/
 __pycache__/
 *.pyc
 *.csv
+
+# Node (frontend dependencies are installed from frontend/package.json)
+node_modules/
+
+# CatBoost training logs
+catboost_info/
